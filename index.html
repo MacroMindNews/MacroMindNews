@@ -393,7 +393,7 @@ footer{background:#fff;border-top:1px solid #e0e0e0;padding:40px 32px 20px;}
 <!-- ══ FIREBASE + LÓGICA ══ -->
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import { getFirestore, collection, getDocs, query, orderBy, where } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+import { getFirestore, collection, getDocs, query, orderBy, where, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
 const app = initializeApp({
   apiKey:"AIzaSyAMJAYYWwVE0fnNuFV5TFJ5tYfhvbMG3lw",
@@ -472,11 +472,19 @@ async function cargarNoticias() {
   snap.forEach(d => todas.push({id:d.id,...d.data()}));
   window._noticias = todas;
 
+  let orden = todas;
+  // Noticia destacada: va primera, o segunda si hay cobertura en vivo
+  try {
+    const dest = await getDoc(doc(db,'config','destacada'));
+    const i = dest.exists() ? todas.findIndex(n => n.id === dest.data().id) : -1;
+    if (i >= 0) orden = [todas[i], ...todas.filter((n,k) => k !== i)];
+  } catch(e) { console.warn('Destacada:', e); }
+
   if (cob) {
     const liveItem = {live:true, slug:cob.slug, titulo:cob.titulo, imagen:cob.imagen, copete:cob.bajada, categoria:cob.categoria};
-    renderHome([liveItem, ...todas.slice(0,6)], 'h-todas');
+    renderHome([liveItem, ...orden.slice(0,6)], 'h-todas');
   } else {
-    renderHome(todas.slice(0,7), 'h-todas');
+    renderHome(orden.slice(0,7), 'h-todas');
   }
   renderHome(todas.filter(n=>n.categoria==='Economia').slice(0,7), 'h-economia');
   renderHome(todas.filter(n=>n.categoria==='Politica').slice(0,7), 'h-politica');
