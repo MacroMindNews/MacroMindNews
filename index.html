@@ -514,7 +514,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')modalOv.classList.re
 document.getElementById('subForm').addEventListener('submit',async e=>{
   e.preventDefault();
   try {
-    const r=await fetch('https://formspree.io/f/xbdarrjv',{method:'POST',body:new FormData(e.target),headers:{'Accept':'application/json'}});
+    // Queda en el panel (Suscripciones) y se manda una copia a Formspree para el aviso por correo
+    const datos=new FormData(e.target);
+    fetch('https://formspree.io/f/xbdarrjv',{method:'POST',body:datos,headers:{'Accept':'application/json'}}).catch(()=>{});
+    const r=await fetch('https://macromind-admin.vercel.app/api/suscribir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:datos.get('email'),_gotcha:datos.get('_gotcha')})});
     if(r.ok){e.target.style.display='none';document.getElementById('subOk').style.display='block';setTimeout(()=>{modalOv.classList.remove('open');setTimeout(()=>{e.target.style.display='block';document.getElementById('subOk').style.display='none';e.target.reset();},400);},2500);}
   }catch(_){}
 });
